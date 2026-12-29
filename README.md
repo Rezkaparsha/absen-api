@@ -113,8 +113,14 @@ go get github.com/gin-gonic/gin nanti saat sudah selesai terinstall nanti bakal 
   - `GetHolidays` (`GET /holidays`), `CreateHoliday` (`POST /holidays`), `DeleteHoliday` (`DELETE /holidays/:id`).
   - `isHariLibur(t)`: helper untuk mengecek Sabtu, Minggu, dan tanggal merah di tabel `holidays`.
   - `CekStatusHarian` (`GET /absen/status-harian`): mengecek 7 hari kerja terakhir milik user yang login; melewati akhir pekan & tanggal merah, lalu mengembalikan daftar `hari_bolong` serta `perlu_alasan` jika ada hari kerja tanpa kabar.
-  
+
   ### Tahap 11: Auto Clock-Out Otomatis Jam 17:00
 - Buat `config/scheduler.go` dengan fungsi `StartAutoClockOut()` yang berjalan di latar belakang (*goroutine*) menggunakan `time.NewTicker(1 * time.Minute)`.
 - Jika waktu sudah `>= 17:00`, cari semua absen hari ini yang `clock_in` terisi tapi `clock_out` masih `NULL`, lalu isi otomatis `clock_out = 17:00:00` beserta `durasi_menit` dan `durasi_teks`.
 - Panggil `config.StartAutoClockOut()` di `main.go` tepat setelah `config.ConnectDatabase()`.
+
+### Tahap 13: Izin/Sakit (Tutup Hari Bolong) & Rekap Bulanan
+- Buat `handlers/izin_rekap_handler.go`:
+  - `CreateIzin` (`POST /absen/izin`): mencatat status `Izin` atau `Sakit` beserta `alasan` untuk tanggal tertentu (format `YYYY-MM-DD`) guna menutup daftar `hari_bolong` pada `GET /absen/status-harian`.
+  - `GetRekapBulanan` (`GET /absen/rekap?bulan=YYYY-MM`): menghitung ringkasan kehadiran bulanan milik user yang login (`total_hadir`, `total_terlambat`, `total_izin`, `total_sakit`, `total_menit`, `total_jam_kerja`).
+- Daftarkan kedua rute tersebut di grup `/absen` pada `main.go`.

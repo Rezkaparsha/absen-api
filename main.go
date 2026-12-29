@@ -44,6 +44,8 @@ func main() {
 		absen.PUT("/:id", handlers.UpdateAbsen)
 		absen.DELETE("/:id", handlers.DeleteAbsen)
 		absen.POST("/:id/foto", handlers.UploadFotoSelfie)
+		absen.POST("/izin", handlers.CreateIzin)
+	absen.GET("/rekap", handlers.GetRekapBulanan)
 	}
 
 	// Tambahkan grup baru untuk holidays (juga dijaga JWT)
