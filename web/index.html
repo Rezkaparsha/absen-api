@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="description" content="Aplikasi absensi praktik kerja lapangan." />
+    <title>Absen PKL</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <script src="./assets/api.js" defer></script>
+    <script src="./assets/app.js" defer></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <dialog id="izin-dialog" class="glass-dialog">
+      <form id="izin-form" class="dialog-card">
+        <button class="icon-button dialog-close" type="button" aria-label="Tutup" data-action="close-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
+        </button>
+        <div class="eyebrow">CATATAN KEHADIRAN</div>
+        <h2>Isi alasan tidak hadir</h2>
+        <p class="muted">Catatan ini akan menutup hari kerja yang belum memiliki keterangan.</p>
+        <input id="izin-date" name="tanggal" type="hidden" />
+        <label for="izin-status">Jenis keterangan</label>
+        <select id="izin-status" name="status" required>
+          <option value="Izin">Izin</option>
+          <option value="Sakit">Sakit</option>
+        </select>
+        <label for="izin-reason">Alasan</label>
+        <textarea id="izin-reason" name="alasan" rows="4" placeholder="Tuliskan alasanmu..." required></textarea>
+        <div class="dialog-actions">
+          <button class="button button-quiet" type="button" data-action="close-dialog">Batal</button>
+          <button class="button button-primary" type="submit">Simpan alasan</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

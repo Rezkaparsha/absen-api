@@ -58,6 +58,8 @@ func main() {
 	}
 
 	r.Static("/uploads", "./uploads")
+	r.Static("/assets", "./web/assets")
+	r.StaticFile("/", "./web/index.html")
 
 	// 6. Ambil port dari .env (kalau kosong, pakai 8080)
 	port := os.Getenv("APP_PORT")

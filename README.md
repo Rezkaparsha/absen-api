@@ -114,6 +114,12 @@ go get github.com/gin-gonic/gin nanti saat sudah selesai terinstall nanti bakal 
   - `isHariLibur(t)`: helper untuk mengecek Sabtu, Minggu, dan tanggal merah di tabel `holidays`.
   - `CekStatusHarian` (`GET /absen/status-harian`): mengecek 7 hari kerja terakhir milik user yang login; melewati akhir pekan & tanggal merah, lalu mengembalikan daftar `hari_bolong` serta `perlu_alasan` jika ada hari kerja tanpa kabar.
 
+### Frontend Absen PKL
+- Jalankan backend dengan `go run .`, lalu buka `http://localhost:8080`.
+- Frontend vanilla berada di `web/` dan disajikan oleh Gin; konfigurasi URL API ada di `web/assets/api.js`.
+- Akun baru perlu didaftarkan dari tab **Daftar**, lalu masuk menggunakan email dan password tersebut.
+- JWT disimpan di `localStorage` browser dan dikirim pada header Authorization untuk endpoint terlindungi.
+
   ### Tahap 11: Auto Clock-Out Otomatis Jam 17:00
 - Buat `config/scheduler.go` dengan fungsi `StartAutoClockOut()` yang berjalan di latar belakang (*goroutine*) menggunakan `time.NewTicker(1 * time.Minute)`.
 - Jika waktu sudah `>= 17:00`, cari semua absen hari ini yang `clock_in` terisi tapi `clock_out` masih `NULL`, lalu isi otomatis `clock_out = 17:00:00` beserta `durasi_menit` dan `durasi_teks`.
