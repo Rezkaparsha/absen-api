@@ -1,0 +1,6 @@
+# Rahasia & konfigurasi lokal (JANGAN di-push!)
+.env
+
+# Folder upload foto percobaan & hasil build aplikasi
+uploads/
+*.exe
