@@ -130,3 +130,30 @@ go get github.com/gin-gonic/gin nanti saat sudah selesai terinstall nanti bakal 
   - `CreateIzin` (`POST /absen/izin`): mencatat status `Izin` atau `Sakit` beserta `alasan` untuk tanggal tertentu (format `YYYY-MM-DD`) guna menutup daftar `hari_bolong` pada `GET /absen/status-harian`.
   - `GetRekapBulanan` (`GET /absen/rekap?bulan=YYYY-MM`): menghitung ringkasan kehadiran bulanan milik user yang login (`total_hadir`, `total_terlambat`, `total_izin`, `total_sakit`, `total_menit`, `total_jam_kerja`).
 - Daftarkan kedua rute tersebut di grup `/absen` pada `main.go`.
+
+
+### Tambahan (Melengkapi Tahap 12 yang Belum Tercatat): Upload Foto Bukti & Kolom Absen
+- Menambahkan rute `POST /absen/:id/foto` (`handlers.UploadFotoSelfie`) untuk mengunggah foto bukti absen yang disimpan di folder `uploads/` dan disajikan statis lewat `/uploads/*filepath`.
+- Menambahkan kolom `lokasi_kerja`, `catatan`, dan `foto_bukti` pada data absensi (saat export Excel, `foto_bukti` menyimpan path file di server agar ukuran `.xlsx` tetap ringan).
+
+### Tahap 14: Profil Akun, Role Admin, & Manajemen User
+- Menambahkan middleware `middlewares.AdminOnly()` untuk membatasi endpoint khusus admin.
+- Endpoint profil akun (semua user login):
+  - `GET /me` (`handlers.GetMe`)
+  - `PUT /me/password` (`handlers.ChangePassword`)
+- Pendaftaran akun terbuka (`/register`) diganti menjadi pengelolaan akun oleh admin:
+  - `GET /admin/users` (`handlers.GetAdminUsers`)
+  - `GET /admin/users/:id` (`handlers.GetAdminUserByID`)
+  - `POST /admin/users` (`handlers.CreateAdminUser`)
+  - `PUT /admin/users/:id` (`handlers.UpdateAdminUser`)
+  - `DELETE /admin/users/:id` (`handlers.DeleteAdminUser`)
+- Penambahan, penghapusan, dan sinkronisasi hari libur kini dibatasi khusus admin: `POST /holidays`, `DELETE /holidays/:id`, dan `POST /holidays/sync` (`handlers.SyncHolidays`).
+
+### Tahap 15: Filter Absensi Admin, Export Excel, & Proteksi `GET /absen`
+- `GET /absen` kini dilindungi `middlewares.AdminOnly()` agar user biasa tidak dapat melihat data absen user lain (user biasa memakai `GET /absen/saya`).
+- `GET /admin/absen` (`handlers.GetAdminAbsen`): menampilkan data absensi seluruh user dengan filter query (`periode`, `tanggal`, `status`), objek `ringkasan` (`total_data`, `total_hadir`, `total_terlambat`, `total_izin`, `total_sakit`, `total_tidak_masuk`, `total_durasi_menit`, `total_durasi_teks`), serta daftar `tidak_masuk`.
+- `GET /admin/absen/export` (`handlers.ExportAdminAbsenExcel`): mengunduh laporan Excel (`.xlsx`) menggunakan pustaka `excelize` berisi 2 sheet (`Data Absensi` dan `Ringkasan`). Di Postman, klik tanda panah di kanan tombol **Send** lalu pilih **Download response**.
+
+### Catatan PR Sesi Berikutnya
+- Rapikan formatting export Excel di kode Go: aktifkan `WrapText` pada kolom `Alasan`, `Catatan`, dan `Foto Bukti` agar teks tidak terpotong, perlebar ukuran kolom, seragamkan separator path `\` menjadi `/`, dan pertimbangkan mengubah path foto menjadi tautan (*hyperlink*).
+- Cek tampilan sheet `Ringkasan` serta uji variasi filter `?periode=harian` dan `?status=terlambat`.
