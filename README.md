@@ -157,3 +157,28 @@ go get github.com/gin-gonic/gin nanti saat sudah selesai terinstall nanti bakal 
 ### Catatan PR Sesi Berikutnya
 - Rapikan formatting export Excel di kode Go: aktifkan `WrapText` pada kolom `Alasan`, `Catatan`, dan `Foto Bukti` agar teks tidak terpotong, perlebar ukuran kolom, seragamkan separator path `\` menjadi `/`, dan pertimbangkan mengubah path foto menjadi tautan (*hyperlink*).
 - Cek tampilan sheet `Ringkasan` serta uji variasi filter `?periode=harian` dan `?status=terlambat`.
+
+### Tambahan (Melengkapi Tahap 12): Upload Foto Bukti & Kolom Absen
+- Menambahkan rute `POST /absen/:id/foto` (`handlers.UploadFotoSelfie`) untuk mengunggah foto bukti absen ke folder `uploads/` (disajikan statis lewat `/uploads/*filepath`).
+- Menambahkan kolom `lokasi_kerja`, `catatan`, dan `foto_bukti` pada data absensi (saat export Excel, `foto_bukti` disimpan sebagai tautan path ke server agar ukuran `.xlsx` tetap ringan).
+
+### Tahap 14: Profil Akun, Role Admin, & Manajemen User
+- Menambahkan middleware `middlewares.AdminOnly()` untuk membatasi endpoint khusus admin.
+- Endpoint profil akun (semua user login):
+  - `GET /me` (`handlers.GetMe`)
+  - `PUT /me/password` (`handlers.ChangePassword`)
+- Pendaftaran akun terbuka (`/register`) diganti menjadi pengelolaan akun oleh admin:
+  - `GET /admin/users` (`handlers.GetAdminUsers`)
+  - `GET /admin/users/:id` (`handlers.GetAdminUserByID`)
+  - `POST /admin/users` (`handlers.CreateAdminUser`)
+  - `PUT /admin/users/:id` (`handlers.UpdateAdminUser`)
+  - `DELETE /admin/users/:id` (`handlers.DeleteAdminUser`)
+- Penambahan, penghapusan, dan sinkronisasi hari libur dibatasi khusus admin: `POST /holidays`, `DELETE /holidays/:id`, dan `POST /holidays/sync` (`handlers.SyncHolidays`).
+
+### Tahap 15: Filter Absensi Admin, Export Excel, & Proteksi `GET /absen`
+- `GET /absen` kini dilindungi `middlewares.AdminOnly()` agar user biasa tidak dapat melihat data absen user lain (user biasa memakai `GET /absen/saya`).
+- `GET /admin/absen` (`handlers.GetAdminAbsen`): menampilkan data absensi seluruh user dengan filter query (`periode`, `tanggal`, `dari`, `sampai`, `status`, `q`, `user_id`), objek `ringkasan`, serta daftar `tidak_masuk`.
+- `GET /admin/absen/export` (`handlers.ExportAdminAbsenExcel`): mengunduh laporan Excel (`.xlsx`) menggunakan `excelize/v2` berisi 2 sheet (`Data Absensi` dan `Ringkasan`), lengkap dengan border tabel, `WrapText`, tinggi baris otomatis, normalisasi path `/`, dan *hyperlink* pada kolom `Foto Bukti`.
+
+### Catatan Lanjutan
+- Merombak tampilan frontend di folder `web/` (Langkah 7): pisahkan tampilan User/Admin, kamera langsung (`getUserMedia`), serta integrasi monitoring & export Excel admin.

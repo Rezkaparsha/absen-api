@@ -341,6 +341,36 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 		return
 	}
 
+	// Bentuk base URL server agar kolom Foto Bukti bisa dijadikan tautan (hyperlink) yang langsung terbuka
+	scheme := "http"
+	if c.Request.TLS != nil {
+		scheme = "https"
+	} else if fwd := strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")); fwd != "" {
+		scheme = fwd
+	}
+	baseURL := scheme + "://" + c.Request.Host
+
+	// Helper untuk memperkirakan jumlah baris saat teks panjang dibungkus (WrapText)
+	estimasiBaris := func(teks string, lebarKolom float64) int {
+		if teks == "" || lebarKolom <= 2 {
+			return 1
+		}
+		maksChar := int(lebarKolom) - 2
+		total := 0
+		for _, seg := range strings.Split(teks, "\n") {
+			panjang := len([]rune(seg))
+			if panjang == 0 {
+				total++
+				continue
+			}
+			total += (panjang + maksChar - 1) / maksChar
+		}
+		if total < 1 {
+			return 1
+		}
+		return total
+	}
+
 	f := excelize.NewFile() // Buat workbook Excel baru di memori
 	defer f.Close()         // Pastikan sumber daya memori file selalu dibersihkan
 
@@ -351,7 +381,15 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 		return
 	}
 
-	// Gaya tampilan judul dan header tabel
+	// Garis tepi tipis untuk seluruh sel tabel agar rapi saat dicetak/dibuka
+	borderTipis := []excelize.Border{
+		{Type: "left", Color: "D1D5DB", Style: 1},
+		{Type: "right", Color: "D1D5DB", Style: 1},
+		{Type: "top", Color: "D1D5DB", Style: 1},
+		{Type: "bottom", Color: "D1D5DB", Style: 1},
+	}
+
+	// Gaya tampilan judul, subjudul, header, isi, dan tautan foto
 	styleTitle, _ := f.NewStyle(&excelize.Style{
 		Font: &excelize.Font{Bold: true, Size: 14, Color: "111827"},
 	})
@@ -361,7 +399,21 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 	styleHeader, _ := f.NewStyle(&excelize.Style{
 		Font:      &excelize.Font{Bold: true, Color: "FFFFFF"},
 		Fill:      excelize.Fill{Type: "pattern", Color: []string{"1F2937"}, Pattern: 1},
-		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center", WrapText: true},
+		Border:    borderTipis,
+	})
+	styleData, _ := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{Horizontal: "left", Vertical: "top", WrapText: true},
+		Border:    borderTipis,
+	})
+	styleDataCenter, _ := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "top", WrapText: true},
+		Border:    borderTipis,
+	})
+	styleLink, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Color: "2563EB", Underline: "single"},
+		Alignment: &excelize.Alignment{Horizontal: "left", Vertical: "top", WrapText: true},
+		Border:    borderTipis,
 	})
 
 	// Judul & keterangan filter di bagian atas
@@ -388,11 +440,23 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 		_ = f.SetCellValue(sheetData, cell, h)
 	}
 	_ = f.SetCellStyle(sheetData, "A4", "L4", styleHeader)
+	_ = f.SetRowHeight(sheetData, 4, 24)
+
+	// Atur lebar kolom agar teks dan tautan foto lega saat dibuka
+	lebarKolom := map[string]float64{
+		"A": 6, "B": 14, "C": 22, "D": 14, "E": 11, "F": 11,
+		"G": 17, "H": 11, "I": 20, "J": 30, "K": 38, "L": 46,
+	}
+	for kol, lebar := range lebarKolom {
+		_ = f.SetColWidth(sheetData, kol, kol, lebar)
+	}
 
 	// Isi baris data absensi mulai dari baris ke-5
 	if len(hasil.Data) == 0 {
 		_ = f.MergeCell(sheetData, "A5", "L5")
 		_ = f.SetCellValue(sheetData, "A5", "Tidak ada data absensi pada filter ini.")
+		_ = f.SetCellStyle(sheetData, "A5", "L5", styleDataCenter)
+		_ = f.SetRowHeight(sheetData, 5, 22)
 	} else {
 		for idx, a := range hasil.Data {
 			row := 5 + idx
@@ -400,6 +464,14 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 			if a.Terlambat {
 				telatTeks = "Ya"
 			}
+
+			// Seragamkan pemisah folder "\" (data lama Windows) menjadi "/" dan rapikan spasi
+			fotoPath := strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(a.FotoBukti), "\\", "/"), "/")
+			tampilFoto := "-"
+			if fotoPath != "" {
+				tampilFoto = fotoPath
+			}
+
 			nilai := []interface{}{
 				idx + 1,
 				a.Tanggal,
@@ -412,22 +484,48 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 				a.LokasiKerja,
 				a.Alasan,
 				a.Catatan,
-				a.FotoBukti,
+				tampilFoto,
 			}
 			for colIdx, v := range nilai {
 				cell, _ := excelize.CoordinatesToCellName(colIdx+1, row)
 				_ = f.SetCellValue(sheetData, cell, v)
+				switch colIdx {
+				case 0, 1, 3, 4, 5, 6, 7: // Kolom angka/kode/jam diratakan tengah
+					_ = f.SetCellStyle(sheetData, cell, cell, styleDataCenter)
+				case 11: // Kolom Foto Bukti (L)
+					if fotoPath != "" {
+						_ = f.SetCellHyperLink(sheetData, cell, baseURL+"/"+fotoPath, "External")
+						_ = f.SetCellStyle(sheetData, cell, cell, styleLink)
+					} else {
+						_ = f.SetCellStyle(sheetData, cell, cell, styleDataCenter)
+					}
+				default: // Kolom teks (Nama, Lokasi, Alasan, Catatan) rata kiri + WrapText
+					_ = f.SetCellStyle(sheetData, cell, cell, styleData)
+				}
 			}
-		}
-	}
 
-	// Atur lebar kolom agar isi teks tidak terpotong rapat saat dibuka di Excel
-	lebarKolom := map[string]float64{
-		"A": 5, "B": 13, "C": 20, "D": 13, "E": 11, "F": 11,
-		"G": 16, "H": 11, "I": 18, "J": 28, "K": 36, "L": 38,
-	}
-	for kol, lebar := range lebarKolom {
-		_ = f.SetColWidth(sheetData, kol, kol, lebar)
+			// Sesuaikan tinggi baris agar teks panjang (Alasan/Catatan/Foto) tidak terpotong
+			maxBaris := 1
+			for _, cek := range []struct {
+				teks  string
+				lebar float64
+			}{
+				{a.Nama, lebarKolom["C"]},
+				{a.LokasiKerja, lebarKolom["I"]},
+				{a.Alasan, lebarKolom["J"]},
+				{a.Catatan, lebarKolom["K"]},
+				{tampilFoto, lebarKolom["L"]},
+			} {
+				if b := estimasiBaris(cek.teks, cek.lebar); b > maxBaris {
+					maxBaris = b
+				}
+			}
+			tinggi := 20.0
+			if maxBaris > 1 {
+				tinggi = float64(maxBaris)*16.0 + 6.0
+			}
+			_ = f.SetRowHeight(sheetData, row, tinggi)
+		}
 	}
 
 	// === SHEET 2: Ringkasan & Daftar Tidak Masuk ===
@@ -444,6 +542,7 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 	_ = f.SetCellValue(sheetRingkas, "A3", "Keterangan")
 	_ = f.SetCellValue(sheetRingkas, "B3", "Jumlah")
 	_ = f.SetCellStyle(sheetRingkas, "A3", "B3", styleHeader)
+	_ = f.SetRowHeight(sheetRingkas, 3, 22)
 
 	rekapRows := [][]interface{}{
 		{"Total Data Absensi", hasil.Ringkasan.TotalData},
@@ -456,8 +555,12 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 	}
 	for i, rr := range rekapRows {
 		row := 4 + i
-		_ = f.SetCellValue(sheetRingkas, fmt.Sprintf("A%d", row), rr[0])
-		_ = f.SetCellValue(sheetRingkas, fmt.Sprintf("B%d", row), rr[1])
+		cellA := fmt.Sprintf("A%d", row)
+		cellB := fmt.Sprintf("B%d", row)
+		_ = f.SetCellValue(sheetRingkas, cellA, rr[0])
+		_ = f.SetCellValue(sheetRingkas, cellB, rr[1])
+		_ = f.SetCellStyle(sheetRingkas, cellA, cellA, styleData)
+		_ = f.SetCellStyle(sheetRingkas, cellB, cellB, styleDataCenter)
 	}
 
 	// Tabel daftar tidak masuk mulai baris ke-13
@@ -471,6 +574,7 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 		_ = f.SetCellValue(sheetRingkas, cell, h)
 	}
 	_ = f.SetCellStyle(sheetRingkas, "A13", "E13", styleHeader)
+	_ = f.SetRowHeight(sheetRingkas, 13, 22)
 
 	if len(hasil.TidakMasuk) == 0 {
 		_ = f.MergeCell(sheetRingkas, "A14", "E14")
@@ -479,6 +583,8 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 			pesanTM = "Pilih periode harian/mingguan/bulanan atau rentang dari & sampai untuk menghitung Tidak Masuk."
 		}
 		_ = f.SetCellValue(sheetRingkas, "A14", pesanTM)
+		_ = f.SetCellStyle(sheetRingkas, "A14", "E14", styleData)
+		_ = f.SetRowHeight(sheetRingkas, 14, 24)
 	} else {
 		for idx, item := range hasil.TidakMasuk {
 			row := 14 + idx
@@ -487,6 +593,9 @@ func ExportAdminAbsenExcel(c *gin.Context) {
 			_ = f.SetCellValue(sheetRingkas, fmt.Sprintf("C%d", row), item.Nama)
 			_ = f.SetCellValue(sheetRingkas, fmt.Sprintf("D%d", row), item.Email)
 			_ = f.SetCellValue(sheetRingkas, fmt.Sprintf("E%d", row), item.Status)
+			_ = f.SetCellStyle(sheetRingkas, fmt.Sprintf("A%d", row), fmt.Sprintf("B%d", row), styleDataCenter)
+			_ = f.SetCellStyle(sheetRingkas, fmt.Sprintf("C%d", row), fmt.Sprintf("D%d", row), styleData)
+			_ = f.SetCellStyle(sheetRingkas, fmt.Sprintf("E%d", row), fmt.Sprintf("E%d", row), styleDataCenter)
 		}
 	}
 
