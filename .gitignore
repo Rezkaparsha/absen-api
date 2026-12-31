@@ -5,6 +5,7 @@
 uploads/
 *.exe
 
+# Log & folder lokal Postman
 *.log
 .postman/
-/postman
+postman/
