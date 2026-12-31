@@ -215,4 +215,4 @@ absen-api/
 - **Tampilan & UX:** tema ganda **Obsidian Glass** (gelap) dan **Warm Stone** (terang), layout Bento responsif desktop/mobile, serta pemisahan menu **User** dan **Admin**.
 - **Fitur User:** Clock-In dengan validasi form (`lokasi_kerja`, `catatan`, serta `alasan` jika terlambat), kamera selfie langsung (`getUserMedia`), Clock-Out, pengajuan Izin/Sakit, Riwayat + *lightbox* foto bukti, Rekap bulanan, dan Ganti Password.
 - **Fitur Admin:** Monitoring & filter absensi, Export Excel `.xlsx`, Kelola User (tambah, edit tanpa wajib ubah password, aktif/nonaktif, hapus), dan Kelola/Sinkron Hari Libur.
-- *Catatan akses kamera di HP:* `getUserMedia` hanya diizinkan browser pada `localhost` atau `https://` (jika diakses lewat IP HTTP lokal, gunakan HTTPS atau tunneling).
+- *Catatan akses kamera di HP:* `getUserMedia` hanya diizinkan browser pada `localhost` atau `https://` (jika diakses lewat IP HTTP lokal, gunakan HTTPS atau tunneling)..
