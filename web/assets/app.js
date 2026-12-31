@@ -353,7 +353,6 @@
           </form>`;
     renderShell(`<div class="page-heading dashboard-heading">
       <div><div class="eyebrow">RUANG KEHADIRAN</div><h1>${greeting()}, ${escapeHtml((state.user?.nama || "Pengguna").split(" ")[0])}.</h1><p>${formatDate(today(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div>
-      <div class="hero-clock"><strong id="clock-time" class="tabular">--:--:--</strong><span>WAKTU LOKAL</span></div>
     </div>
     ${renderMissing()}
     <div class="bento-grid">
@@ -594,15 +593,8 @@
 
   function updateClock() {
     const now = new Date();
-    const text = new Intl.DateTimeFormat("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    }).format(now);
-    const clock = document.querySelector("#clock-time");
+    const text = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const heroClock = document.querySelector("#hero-time");
-    if (clock) clock.textContent = text;
     if (heroClock) heroClock.textContent = text;
 
     const isLate = isLateNow();
