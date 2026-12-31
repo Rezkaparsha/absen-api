@@ -1,13 +1,37 @@
 (function () {
-  const BASE_URL = window.location.protocol === "file:" ? "http://localhost:8080" : window.location.origin;
+  const BASE_URL = window.location.protocol === "file:"
+    ? "http://localhost:8080"
+    : window.location.origin;
   const TOKEN_KEY = "absen_pkl_token";
+
+  function authHeaders(existing) {
+    const headers = new Headers(existing || {});
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return headers;
+  }
+
+  async function readError(response, fallback) {
+    let payload = null;
+    try {
+      if ((response.headers.get("content-type") || "").includes("application/json")) {
+        payload = await response.json();
+      }
+    } catch {
+      payload = null;
+    }
+    const error = new Error(payload?.pesan || fallback);
+    error.status = response.status;
+    error.payload = payload;
+    return error;
+  }
 
   async function request(path, options) {
     const config = options || {};
-    const headers = new Headers(config.headers || {});
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) headers.set("Authorization", `Bearer ${token}`);
-    if (config.body && !(config.body instanceof FormData)) headers.set("Content-Type", "application/json");
+    const headers = authHeaders(config.headers);
+    if (config.body && !(config.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+    }
 
     let response;
     try {
@@ -16,45 +40,54 @@
       throw new Error("Tidak dapat terhubung ke server. Pastikan backend berjalan.");
     }
 
-    let payload = null;
+    if (!response.ok) throw await readError(response, "Permintaan gagal.");
     if ((response.headers.get("content-type") || "").includes("application/json")) {
-      payload = await response.json();
+      return response.json();
     }
-    if (!response.ok) {
-      const error = new Error(payload?.pesan || "Permintaan gagal.");
-      error.status = response.status;
-      error.payload = payload;
-      throw error;
-    }
-    return payload;
+    return null;
   }
 
   async function download(path) {
-    const headers = new Headers();
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) headers.set("Authorization", `Bearer ${token}`);
-    const response = await fetch(`${BASE_URL}${path}`, { headers });
-    if (!response.ok) {
-      let payload = null;
-      try { payload = await response.json(); } catch {}
-      throw new Error(payload?.pesan || "Gagal mengunduh Excel.");
+    let response;
+    try {
+      response = await fetch(`${BASE_URL}${path}`, { headers: authHeaders() });
+    } catch {
+      throw new Error("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
     }
+    if (!response.ok) throw await readError(response, "Gagal mengunduh laporan Excel.");
+
     const blob = await response.blob();
     const disposition = response.headers.get("content-disposition") || "";
     const match = disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-    let filename = decodeURIComponent(match?.[1] || match?.[2] || "laporan-absensi.xlsx");
+    let filename = match?.[1] || match?.[2] || "laporan-absensi.xlsx";
+    try {
+      filename = decodeURIComponent(filename);
+    } catch {
+      filename = "laporan-absensi.xlsx";
+    }
     filename = filename.replace(/[\\/:*?"<>|]/g, "_");
-    const url = URL.createObjectURL(blob);
+    if (!filename.toLowerCase().endsWith(".xlsx")) filename += ".xlsx";
+
+    const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
-    anchor.href = url;
+    anchor.href = objectUrl;
     anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 
-  window.AbsenAPI = { BASE_URL, TOKEN_KEY, request, download, json(path, method, data) {
-    return request(path, { method, body: data === undefined ? undefined : JSON.stringify(data) });
-  }};
+  window.AbsenAPI = {
+    BASE_URL,
+    TOKEN_KEY,
+    request,
+    download,
+    json(path, method, data) {
+      return request(path, {
+        method,
+        body: data === undefined ? undefined : JSON.stringify(data),
+      });
+    },
+  };
 })();

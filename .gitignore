@@ -4,3 +4,7 @@
 # Folder upload foto percobaan & hasil build aplikasi
 uploads/
 *.exe
+
+*.log
+.postman/
+/postman

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f5f7" />
-    <meta name="description" content="Aplikasi absensi praktik kerja lapangan." />
+    <meta name="theme-color" content="#0A0C10" />
+    <meta name="description" content="Ruang kehadiran praktik kerja lapangan." />
     <title>Absen PKL</title>
     <link rel="stylesheet" href="./assets/styles.css" />
     <script src="./assets/api.js" defer></script>
@@ -20,7 +20,7 @@
         </button>
         <div class="eyebrow">CATATAN KEHADIRAN</div>
         <h2>Isi alasan tidak hadir</h2>
-        <p class="muted">Catatan ini akan menutup hari kerja yang belum memiliki keterangan.</p>
+        <p class="muted">Lengkapi keterangan untuk hari kerja yang belum tercatat.</p>
         <input id="izin-date" name="tanggal" type="hidden" />
         <label for="izin-status">Jenis keterangan</label>
         <select id="izin-status" name="status" required>
@@ -30,7 +30,7 @@
         <label for="izin-reason">Alasan</label>
         <textarea id="izin-reason" name="alasan" rows="4" placeholder="Tuliskan alasanmu..." required></textarea>
         <div class="dialog-actions">
-          <button class="button button-quiet" type="button" data-action="close-dialog">Batal</button>
+          <button class="button button-secondary" type="button" data-action="close-dialog">Batal</button>
           <button class="button button-primary" type="submit">Simpan alasan</button>
         </div>
       </form>
